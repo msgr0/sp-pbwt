@@ -1607,32 +1607,75 @@ pbwtad **mwstagparc_rrs(char *fpath, size_t nrow, size_t ncol) { // SPRM
   return pb;
 }
 
-int main(int argc, char *argv[]) {
+static void print_usage(FILE *out, const char *prog) {
 #if defined(BF2IOMODE_BM)
-  char _usage_args_[] =
-      "[sampled|linear|blockpar|stagpar]-[syscall|mmap] FILE\n";
+  fprintf(
+      out,
+      "Usage: %s MODE FILE [DUMP]\n"
+      "       %s -h | --help\n\n"
+      "Compute PBWT prefix and divergence arrays on a plain-text BM file.\n"
+      "Window size is fixed at compile time (W=%d).\n\n"
+      "Modes (append -syscall for buffered pread or -mmap for memory-mapped "
+      "I/O):\n"
+      "  linear-{syscall,mmap}    Optimized sequential Durbin PBWT (every "
+      "site)\n"
+      "  sampled-{syscall,mmap}   Sampled PBWT (every %d sites)\n"
+      "  blockpar-{syscall,mmap}  Block-parallel complete PBWT (OpenMP)\n"
+      "  stagpar-{syscall,mmap}   Staggered-parallel complete PBWT (OpenMP)\n\n"
+      "Optional arguments:\n"
+      "  DUMP                     Print arrays to stdout as col:a...|d...\n\n"
+      "Environment:\n"
+      "  OMP_NUM_THREADS          Thread count for parallel modes\n",
+      prog, prog, W, W);
+#elif defined(BF2IOMODE_BCF)
+  fprintf(out,
+          "Usage: %s MODE FILE [DUMP]\n"
+          "       %s -h | --help\n\n"
+          "Compute PBWT prefix and divergence arrays on a BCF/VCF file.\n"
+          "Window size is fixed at compile time (W=%d).\n\n"
+          "Modes:\n"
+          "  linear     Optimized sequential Durbin PBWT (every site)\n"
+          "  sampled    Sampled PBWT (every %d sites)\n"
+          "  blockpar   Block-parallel complete PBWT (OpenMP)\n"
+          "  stagpar    Staggered-parallel complete PBWT (OpenMP)\n\n"
+          "Optional arguments:\n"
+          "  DUMP       Print arrays to stdout as col:a...|d...\n\n"
+          "Environment:\n"
+          "  OMP_NUM_THREADS  Thread count for parallel modes\n",
+          prog, prog, W, W);
+#endif
+}
+
+int main(int argc, char *argv[]) {
+  if (argc >= 2 &&
+      (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0)) {
+    print_usage(stdout, argv[0]);
+    return EXIT_SUCCESS;
+  }
+  if (argc < 3) {
+    fprintf(stderr, "Error: missing mode or input file.\n\n");
+    print_usage(stderr, argv[0]);
+    return EXIT_FAILURE;
+  }
+
+#if defined(BF2IOMODE_BM)
   if (strcmp(argv[1], "linear-syscall") == 0) {
   } else if (strcmp(argv[1], "linear-mmap") == 0) {
-  } else if (strcmp(argv[1], "sample-syscall") == 0) {
-  } else if (strcmp(argv[1], "sample-mmap") == 0) {
+  } else if (strcmp(argv[1], "sampled-syscall") == 0) {
+  } else if (strcmp(argv[1], "sampled-mmap") == 0) {
   } else if (strcmp(argv[1], "blockpar-syscall") == 0) {
   } else if (strcmp(argv[1], "blockpar-mmap") == 0) {
   } else if (strcmp(argv[1], "stagpar-syscall") == 0) {
   } else if (strcmp(argv[1], "stagpar-mmap") == 0) {
 #elif defined(BF2IOMODE_BCF)
-  char _usage_args_[] = "[sampled|linear|blockpar|stagpar] FILE\n";
   if (strcmp(argv[1], "linear") == 0) {
   } else if (strcmp(argv[1], "sampled") == 0) {
   } else if (strcmp(argv[1], "blockpar") == 0) {
   } else if (strcmp(argv[1], "stagpar") == 0) {
 #endif
   } else {
-    fprintf(stderr, "Wrong mode \"%s\"\nUsage: %s %s", argv[1], argv[0],
-            _usage_args_);
-    return EXIT_FAILURE;
-  }
-  if (argc < 3) {
-    fprintf(stderr, "Missing input file\nUsage: %s %s", argv[0], _usage_args_);
+    fprintf(stderr, "Error: unknown mode \"%s\".\n\n", argv[1]);
+    print_usage(stderr, argv[0]);
     return EXIT_FAILURE;
   }
 
@@ -1667,9 +1710,9 @@ int main(int argc, char *argv[]) {
     TRACE(sblinc(fd, nrow, ncol), r);
   } else if (strcmp(argv[1], "linear-mmap") == 0) {
     TRACE(mblinc(fd, nrow, ncol), r);
-  } else if (strcmp(argv[1], "sample-syscall") == 0) {
+  } else if (strcmp(argv[1], "sampled-syscall") == 0) {
     TRACE(swbapproxc_rrs(fd, nrow, ncol), r);
-  } else if (strcmp(argv[1], "sample-mmap") == 0) {
+  } else if (strcmp(argv[1], "sampled-mmap") == 0) {
     TRACE(mwbapproxc_rrs(fd, nrow, ncol), r);
   } else if (strcmp(argv[1], "blockpar-syscall") == 0) {
     TRACE(sbwparc_rrs(fd, nrow, ncol), r);
